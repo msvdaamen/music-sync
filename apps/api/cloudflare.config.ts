@@ -3,7 +3,7 @@ import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
 export default defineConfig(({ mode }) => ({
   worker: {
-    name: 'api',
+    name: 'music-sync-api',
     compatibilityDate: '2026-12-08',
     // Better Auth uses AsyncLocalStorage (node:async_hooks); pg needs node:net etc.
     compatibilityFlags: ['nodejs_compat'],

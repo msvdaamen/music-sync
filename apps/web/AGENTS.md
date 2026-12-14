@@ -155,4 +155,4 @@ The app deploys as an assets-only Cloudflare Worker (no Worker code) on the cust
 
 - Vite's client build is the whole site. `assets.notFoundHandling: 'single-page-application'` serves `index.html` for unknown paths, so client-side routes work on reload.
 - This project uses the `cf` CLI, not wrangler. Do not add a wrangler config.
-- `pnpm dev` is `cf dev`, `pnpm build` is `cf build` (output in `.cloudflare/output`), `pnpm run deploy` is `cf deploy`.
+- `pnpm dev` is `cf dev`, `pnpm build` is `cf build` (output in `.cloudflare/output`), `pnpm run deploy` is `cf deploy`. Production deploys run from the manually started Release workflow (`.github/workflows/release.yml`, on `main`), after the API's.

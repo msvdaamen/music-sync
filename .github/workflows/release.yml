@@ -1,21 +1,36 @@
-# TEMPORARY release pipeline.
+# Release: deploys main to Cloudflare (music-sync.daamen.dev).
 #
-# On every push to main it runs the full Web and API pipelines and, if both
-# pass, publishes their builds as a GitHub pre-release (v0.0.<run number>).
-# It does not deploy anything yet: the API still needs a real Hyperdrive ID
-# (apps/api/cloudflare.config.ts) and Cloudflare credentials. Both apps are
-# Workers (`cf deploy`) on music-sync.daamen.dev: the web app on the custom
-# domain, the API on the route /api/*. Replace this with real versioning and
-# deploy jobs once those exist.
+# Runs only by hand: Actions > Release > Run workflow (or
+# `gh workflow run release.yml`). It releases main's latest commit and refuses
+# any other branch.
+#
+# 1. Runs the full Web and API pipelines, which build each Worker once
+#    (`cf build`) and upload the Build Output.
+# 2. Deploys the API: applies database migrations, then deploys the API
+#    Worker's build with `cf deploy --prebuilt` (route music-sync.daamen.dev/api/*).
+# 3. Deploys the web app's build the same way (custom domain music-sync.daamen.dev).
+# 4. Publishes a GitHub release for the deployed commit.
+#
+# The API goes first so the new web app never calls an API that isn't there
+# yet; migrations go before it so the new API never reads a schema that isn't
+# there yet. A failure at any step stops the steps after it.
+#
+# Deploy jobs run in the `production` GitHub environment, which holds:
+#   secrets  CLOUDFLARE_API_TOKEN  from the "Edit Cloudflare Workers" token
+#                                  template, scoped to the account and the
+#                                  daamen.dev zone
+#            CLOUDFLARE_ACCOUNT_ID
+#            DATABASE_URL          direct Postgres URL, for migrations
+#            BETTER_AUTH_SECRET    uploaded with every API deploy
+# Add required reviewers to that environment to gate releases by hand.
 
 name: Release
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
-# Never cancel a release halfway; queue them instead.
+# Never cancel a release halfway; queue them instead (only the newest queued
+# run is kept, which is the one to deploy anyway).
 concurrency:
   group: release
   cancel-in-progress: false
@@ -23,22 +38,132 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  CF_SEND_TELEMETRY: 'false'
+
 jobs:
+  # The Run workflow button lets you pick any branch; only main is released.
+  check-branch:
+    name: Check the branch is main
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Check the branch is main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases run from main only, not $GITHUB_REF_NAME. Pick main in Run workflow."
+          exit 1
+
   web:
     name: Web
+    needs: [check-branch]
     uses: ./.github/workflows/web.yml
     with:
       upload-artifact: true
 
   api:
     name: API
+    needs: [check-branch]
     uses: ./.github/workflows/api.yml
     with:
       upload-artifact: true
 
+  deploy-api:
+    name: Deploy API
+    # Both apps must pass before anything is deployed.
+    needs: [web, api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      # For the pinned `cf` and drizzle-kit.
+      - uses: ./.github/actions/setup
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: api-worker
+          path: apps/api/.cloudflare/output
+
+      - name: Check the Hyperdrive ID is set
+        working-directory: apps/api
+        run: |
+          if jq -e '.env.HYPERDRIVE.id == "TODO"' .cloudflare/output/v1/workers/default/worker.config.json > /dev/null; then
+            echo "::error file=apps/api/cloudflare.config.ts::The HYPERDRIVE binding's id is still 'TODO'. Create a Hyperdrive config for the production database and put its ID in apps/api/cloudflare.config.ts."
+            exit 1
+          fi
+
+      - name: Check secrets are set
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL BETTER_AUTH_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret $name is not set in the production environment."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Apply database migrations
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm run db:migrate
+
+      # The secrets file names the secrets to upload; `cf` fills in each value
+      # from the environment, so the value itself never lands on disk.
+      - name: Deploy
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+        run: |
+          secrets_file="$RUNNER_TEMP/api-secrets.env"
+          echo 'BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET' > "$secrets_file"
+          pnpm exec cf deploy --prebuilt \
+            --secrets-file "$secrets_file" \
+            --tag "${GITHUB_SHA::7}" \
+            --message "$(git log -1 --format=%s)"
+
+  deploy-web:
+    name: Deploy web
+    needs: [deploy-api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://music-sync.daamen.dev
+    steps:
+      - uses: actions/checkout@v7
+
+      # For the pinned `cf`.
+      - uses: ./.github/actions/setup
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-worker
+          path: apps/web/.cloudflare/output
+
+      - name: Deploy
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm exec cf deploy --prebuilt \
+            --tag "${GITHUB_SHA::7}" \
+            --message "$(git log -1 --format=%s)"
+
   release:
     name: Publish GitHub release
-    needs: [web, api]
+    needs: [deploy-web]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -53,6 +178,9 @@ jobs:
           tar -czf web-worker.tar.gz -C artifacts/web-worker .
           tar -czf api-worker.tar.gz -C artifacts/api-worker .
 
+      # Each release is the commit now live on music-sync.daamen.dev. Its
+      # builds are attached for reference; to roll back, use Cloudflare's
+      # Worker versions (`cf cli search "roll back a worker deployment"`).
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,4 +191,4 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "$TAG" \
             --generate-notes \
-            --prerelease
+            --latest

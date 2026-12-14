@@ -26,6 +26,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  CF_SEND_TELEMETRY: 'false'
+
 jobs:
   check:
     name: Format, lint, typecheck, build
@@ -52,6 +55,10 @@ jobs:
       # The TanStack Router plugin regenerates this during the build.
       - name: Check the generated route tree is committed
         run: git diff --exit-code -- apps/web/src/app/routeTree.gen.ts
+
+      # Validates the build as `cf deploy` would, without uploading it or needing credentials.
+      - name: Check the build deploys
+        run: pnpm --filter @music-sync/web exec cf deploy --prebuilt --dry-run
 
       - name: Upload build
         if: inputs.upload-artifact
