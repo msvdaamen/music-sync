@@ -8,13 +8,18 @@ import { type ComponentProps, omit } from 'solid-js';
 
 type WithClass<T> = Omit<T, 'class'> & { class?: JSX.ClassValue };
 
-export function Avatar(props: WithClass<ComponentProps<typeof AvatarPrimitive>>) {
-  const rest = omit(props, 'class');
+export type AvatarShape = 'circle' | 'square';
+
+export function Avatar(
+  props: WithClass<ComponentProps<typeof AvatarPrimitive>> & { shape?: AvatarShape },
+) {
+  const rest = omit(props, 'class', 'shape');
   return (
     <AvatarPrimitive
       {...rest}
       class={[
-        'relative inline-flex size-8 shrink-0 overflow-hidden rounded-full bg-primary text-primary-foreground select-none',
+        'relative inline-flex size-8 shrink-0 overflow-hidden bg-primary text-primary-foreground select-none',
+        props.shape === 'square' ? 'rounded-lg' : 'rounded-full',
         props.class,
       ]}
     />

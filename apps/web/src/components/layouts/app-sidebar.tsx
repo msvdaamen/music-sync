@@ -26,9 +26,7 @@ export function AppSidebar(props: { account: JSX.Element }) {
         </Link>
       </nav>
 
-      <div class="ml-auto lg:mt-auto lg:ml-0 lg:border-t lg:border-border lg:pt-3">
-        {props.account}
-      </div>
+      <div class="ml-auto lg:mt-auto lg:ml-0">{props.account}</div>
     </aside>
   );
 }
