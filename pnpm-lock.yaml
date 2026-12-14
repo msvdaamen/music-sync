@@ -183,6 +183,18 @@ settings:
 
 catalogs:
   default:
+    oxfmt:
+      specifier: ^0.82.0
+      version: 0.82.0
+    oxlint:
+      specifier: ^1.97.0
+      version: 1.97.0
+    typescript:
+      specifier: ^7.0.2
+      version: 7.0.2
+    vite:
+      specifier: ^8.3.8
+      version: 8.4.2
     zod:
       specifier: ^4.6.7
       version: 4.6.7
@@ -192,10 +204,10 @@ importers:
   .:
     devDependencies:
       oxfmt:
-        specifier: ^0.82.0
+        specifier: 'catalog:'
         version: 0.82.0
       oxlint:
-        specifier: ^1.97.0
+        specifier: 'catalog:'
         version: 1.97.0
 
   apps/api:
@@ -250,16 +262,16 @@ importers:
         specifier: 1.0.0-rc.6
         version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@cloudflare/workers-types@5.20261208.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7))
       oxfmt:
-        specifier: ^0.82.0
+        specifier: 'catalog:'
         version: 0.82.0
       oxlint:
-        specifier: ^1.97.0
+        specifier: 'catalog:'
         version: 1.97.0
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vite:
-        specifier: ^8.3.0
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.12)(jiti@2.7.0)
 
   apps/web:
@@ -329,16 +341,16 @@ importers:
         specifier: ~0.20.0
         version: 0.20.1
       oxfmt:
-        specifier: ^0.82.0
+        specifier: 'catalog:'
         version: 0.82.0
       oxlint:
-        specifier: ^1.97.0
+        specifier: 'catalog:'
         version: 1.97.0
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vite:
-        specifier: ^8.3.8
+        specifier: 'catalog:'
         version: 8.4.2(@types/node@26.6.12)(jiti@2.7.0)
 
   packages/contract:
@@ -351,13 +363,13 @@ importers:
         version: 4.6.7
     devDependencies:
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/provider:
     devDependencies:
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/providers/apple-music:
@@ -367,7 +379,7 @@ importers:
         version: link:../../provider
     devDependencies:
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/providers/deezer:
@@ -377,7 +389,7 @@ importers:
         version: link:../../provider
     devDependencies:
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/providers/spotify:
@@ -387,7 +399,7 @@ importers:
         version: link:../../provider
     devDependencies:
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/providers/tidal:
@@ -397,7 +409,7 @@ importers:
         version: link:../../provider
     devDependencies:
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
   packages/providers/youtube-music:
@@ -407,7 +419,7 @@ importers:
         version: link:../../provider
     devDependencies:
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
 
 packages:
