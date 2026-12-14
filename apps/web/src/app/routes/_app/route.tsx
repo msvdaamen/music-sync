@@ -50,8 +50,8 @@ function AppLayout() {
 
 function AccountSkeleton() {
   return (
-    <div aria-hidden="true" class="flex items-center gap-3 p-1 lg:p-2">
-      <div class="size-8 shrink-0 animate-pulse rounded-full bg-muted" />
+    <div aria-hidden="true" class="flex items-center gap-2 p-1 lg:h-12 lg:p-2">
+      <div class="size-8 shrink-0 animate-pulse rounded-lg bg-muted" />
       <div class="hidden flex-1 flex-col gap-1.5 lg:flex">
         <div class="h-3 w-24 animate-pulse rounded bg-muted" />
         <div class="h-2.5 w-32 animate-pulse rounded bg-muted" />
