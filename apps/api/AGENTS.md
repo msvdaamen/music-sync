@@ -20,7 +20,7 @@ The commands below are written for npm. If the project has a `pnpm-lock.yaml`, `
 
 - `npm install`
 - `npm run dev` starts `cf dev`. It is for humans; do not start it to check your work.
-- `npm run build` builds; `npm run deploy` deploys with the `cf` CLI.
+- `npm run build` builds; `npm run deploy` deploys with the `cf` CLI. Production deploys run from the manually started Release workflow (`.github/workflows/release.yml`, on `main`; migrations, then this Worker, then the web app), so do not deploy with `npm run deploy` to ship a change.
 
 Cloudflare:
 
