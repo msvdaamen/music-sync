@@ -2,6 +2,8 @@ import { oc } from '@orpc/contract';
 import type { ContractRouterClient } from '@orpc/contract';
 import * as z from 'zod';
 
+export * from './music.ts';
+
 export const UserSchema = z.object({
   id: z.string(),
   name: z.string(),
