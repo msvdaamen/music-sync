@@ -3,7 +3,7 @@ import { defineConfig } from 'cf/config';
 // An assets-only Worker: no entrypoint, Vite's client build is the whole site.
 export default defineConfig({
   worker: {
-    name: 'web',
+    name: 'music-sync-web',
     compatibilityDate: '2026-12-08',
     domains: ['music-sync.daamen.dev'],
     assets: {
