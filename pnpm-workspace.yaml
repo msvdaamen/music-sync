@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - packages/providers/*
 
 catalog:
   zod: ^4.6.7

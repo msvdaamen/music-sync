@@ -14,13 +14,13 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@music-sync/apple-music": "workspace:*",
     "@music-sync/contract": "workspace:*",
+    "@music-sync/deezer": "workspace:*",
     "@music-sync/provider": "workspace:*",
-    "@music-sync/provider-apple-music": "workspace:*",
-    "@music-sync/provider-deezer": "workspace:*",
-    "@music-sync/provider-spotify": "workspace:*",
-    "@music-sync/provider-tidal": "workspace:*",
-    "@music-sync/provider-youtube-music": "workspace:*",
+    "@music-sync/spotify": "workspace:*",
+    "@music-sync/tidal": "workspace:*",
+    "@music-sync/youtube-music": "workspace:*",
     "@orpc/server": "^1.17.3",
     "better-auth": "^1.7.30",
     "drizzle-orm": "1.0.0-rc.6",

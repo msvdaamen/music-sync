@@ -1,5 +1,5 @@
 {
-  "name": "@music-sync/provider-deezer",
+  "name": "@music-sync/youtube-music",
   "version": "0.0.0",
   "private": true,
   "type": "module",

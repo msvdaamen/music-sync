@@ -1,5 +1,5 @@
 {
-  "name": "@music-sync/provider-tidal",
+  "name": "@music-sync/tidal",
   "version": "0.0.0",
   "private": true,
   "type": "module",

@@ -1,5 +1,5 @@
 {
-  "name": "@music-sync/provider-spotify",
+  "name": "@music-sync/apple-music",
   "version": "0.0.0",
   "private": true,
   "type": "module",

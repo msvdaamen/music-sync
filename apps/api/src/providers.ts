@@ -1,9 +1,9 @@
 import type { MusicProvider, ProviderCredentials, ProviderId } from '@music-sync/provider';
-import { createAppleMusicProvider } from '@music-sync/provider-apple-music';
-import { createDeezerProvider } from '@music-sync/provider-deezer';
-import { createSpotifyProvider } from '@music-sync/provider-spotify';
-import { createTidalProvider } from '@music-sync/provider-tidal';
-import { createYouTubeMusicProvider } from '@music-sync/provider-youtube-music';
+import { createAppleMusicProvider } from '@music-sync/apple-music';
+import { createDeezerProvider } from '@music-sync/deezer';
+import { createSpotifyProvider } from '@music-sync/spotify';
+import { createTidalProvider } from '@music-sync/tidal';
+import { createYouTubeMusicProvider } from '@music-sync/youtube-music';
 
 const factories: Record<ProviderId, (credentials: ProviderCredentials) => MusicProvider> = {
   spotify: createSpotifyProvider,
