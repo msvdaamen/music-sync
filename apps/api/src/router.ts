@@ -1,9 +1,10 @@
 import { ORPCError, implement } from '@orpc/server';
+import type { ResponseHeadersPluginContext } from '@orpc/server/plugins';
 import { contract } from '@music-sync/contract';
 import type { Auth } from './auth.ts';
 import type { Db } from './db/index.ts';
 
-export interface Context {
+export interface Context extends ResponseHeadersPluginContext {
   headers: Headers;
   db: Db;
   auth: Auth;
@@ -12,7 +13,14 @@ export interface Context {
 const os = implement(contract).$context<Context>();
 
 const requireAuth = os.middleware(async ({ context, next }) => {
-  const session = await context.auth.api.getSession({ headers: context.headers });
+  // Usually answered from the session cookie cache, without the database.
+  const { response: session, headers } = await context.auth.api.getSession({
+    headers: context.headers,
+    returnHeaders: true,
+  });
+  // Pass on refreshed cookies (a renewed cookie cache or an extended session),
+  // or the next request would miss the cache and go to the database again.
+  for (const cookie of headers.getSetCookie()) context.resHeaders?.append('set-cookie', cookie);
   if (!session) throw new ORPCError('UNAUTHORIZED');
 
   return next({ context: { user: session.user, session: session.session } });

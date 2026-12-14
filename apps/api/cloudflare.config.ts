@@ -26,6 +26,19 @@ export default defineConfig(({ mode }) => ({
       ),
       // Local value lives in .dev.vars
       BETTER_AUTH_SECRET: bindings.secret(),
+      // Rate limiters (src/rate-limit.ts). A namespace is any integer you pick,
+      // unique within the Cloudflare account; nothing has to be created first.
+      // General limit per client IP, for every request.
+      RATE_LIMITER: bindings.rateLimit({
+        namespace: '1001',
+        simple: { limit: 100, period: 10 },
+      }),
+      // Strict limit per client IP and path, for sign-in, sign-up and other
+      // auth endpoints that check a password or send an email.
+      AUTH_RATE_LIMITER: bindings.rateLimit({
+        namespace: '1002',
+        simple: { limit: 5, period: 60 },
+      }),
     },
   },
 }));
