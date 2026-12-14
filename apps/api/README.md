@@ -14,6 +14,6 @@ pnpm dev
 
 Endpoints: `/api/auth/*` (Better Auth), `/api/rpc/*` (oRPC). In production the Worker runs on the route `music-sync.daamen.dev/api/*`, under the web app's domain. The dev server runs on port 8787; the web app (port 3000) proxies `/api` to it, so open the app at http://localhost:3000.
 
-Releases are manual: run the Release workflow (`.github/workflows/release.yml`) on `main` from the Actions tab or with `gh workflow run release.yml`. It builds both apps, applies migrations to the production database, deploys this Worker (`music-sync-api`), then the web app. It needs a Hyperdrive config for the production Postgres, with its ID in `cloudflare.config.ts`, and the secrets listed at the top of that workflow in the `production` GitHub environment. The workflow uploads `BETTER_AUTH_SECRET` with every deploy.
+Releases are manual: run the Release workflow (`.github/workflows/release.yml`) on `main` from the Actions tab or with `gh workflow run release.yml`. It builds both apps, applies migrations to the production database, deploys this Worker (`music-sync-api`), then the web app. It needs a Hyperdrive config for the production Postgres, with its ID in `cloudflare.config.ts`, and the secrets listed at the top of that workflow in the `production` GitHub environment. Set the Worker's `BETTER_AUTH_SECRET` in the Cloudflare dashboard; deploys keep it.
 
-`pnpm run deploy` (plain `pnpm deploy` is a built-in pnpm command) deploys by hand; it does not apply migrations or upload secrets.
+`pnpm run deploy` (plain `pnpm deploy` is a built-in pnpm command) deploys by hand; it does not apply migrations.
