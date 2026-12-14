@@ -1,0 +1,65 @@
+# TEMPORARY release pipeline.
+#
+# On every push to main it runs the full Web and API pipelines and, if both
+# pass, publishes their builds as a GitHub pre-release (v0.0.<run number>).
+# It does not deploy anything yet: the API still needs a real Hyperdrive ID and
+# production BETTER_AUTH_URL (apps/api/cloudflare.config.ts) and Cloudflare
+# credentials, and the web app has no hosting target. Replace this with real
+# versioning and deploy jobs once those exist.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never cancel a release halfway; queue them instead.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web
+    uses: ./.github/workflows/web.yml
+    with:
+      upload-artifact: true
+
+  api:
+    name: API
+    uses: ./.github/workflows/api.yml
+    with:
+      upload-artifact: true
+
+  release:
+    name: Publish GitHub release
+    needs: [web, api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Package builds
+        run: |
+          tar -czf web-dist.tar.gz -C artifacts/web-dist .
+          tar -czf api-worker.tar.gz -C artifacts/api-worker .
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v0.0.${{ github.run_number }}
+        run: |
+          gh release create "$TAG" web-dist.tar.gz api-worker.tar.gz \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --generate-notes \
+            --prerelease

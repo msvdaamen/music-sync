@@ -1,0 +1,95 @@
+name: API
+
+on:
+  pull_request:
+    paths:
+      - apps/api/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/actions/setup/**
+      - .github/workflows/api.yml
+  workflow_call:
+    inputs:
+      upload-artifact:
+        description: Upload the built Worker (apps/api/.cloudflare/output) as the `api-worker` artifact.
+        type: boolean
+        default: false
+
+# A literal prefix, because when this is called from another workflow
+# `github.workflow` is the caller's name and would collide with the Web workflow.
+concurrency:
+  group: api-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Format, lint, typecheck, migrations, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Same image and credentials as compose.yaml.
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: music_sync
+          POSTGRES_PASSWORD: music_sync
+          POSTGRES_DB: music_sync
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U music_sync -d music_sync"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://music_sync:music_sync@localhost:5432/music_sync
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      # `@music-sync/api...` = the API plus the workspace packages it depends on (contract).
+      - name: Format
+        run: pnpm --filter '@music-sync/api...' --if-present run fmt:check
+
+      - name: Lint
+        run: pnpm --filter '@music-sync/api...' --if-present run lint
+
+      # Also regenerates the Env type from cloudflare.config.ts (`cf workers types`).
+      - name: Typecheck
+        run: pnpm --filter '@music-sync/api...' --if-present run typecheck
+
+      - name: Check migrations match the schema
+        timeout-minutes: 2
+        run: |
+          pnpm --filter @music-sync/api exec drizzle-kit check
+          pnpm --filter @music-sync/api exec drizzle-kit generate
+          if [ -n "$(git status --porcelain -- apps/api/migrations)" ]; then
+            git status --porcelain -- apps/api/migrations
+            echo "::error::The schema in apps/api/src/db has changes without a migration. Run 'pnpm db:generate' in apps/api and commit the result."
+            exit 1
+          fi
+
+      - name: Apply migrations to a fresh database
+        run: pnpm --filter @music-sync/api run db:migrate
+
+      - name: Build
+        run: pnpm --filter @music-sync/api run build
+
+      - name: Upload build
+        if: inputs.upload-artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-worker
+          path: apps/api/.cloudflare/output
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

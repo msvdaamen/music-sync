@@ -1,0 +1,63 @@
+name: Web
+
+on:
+  pull_request:
+    paths:
+      - apps/web/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/actions/setup/**
+      - .github/workflows/web.yml
+  workflow_call:
+    inputs:
+      upload-artifact:
+        description: Upload the built site (apps/web/dist) as the `web-dist` artifact.
+        type: boolean
+        default: false
+
+# A literal prefix, because when this is called from another workflow
+# `github.workflow` is the caller's name and would collide with the API workflow.
+concurrency:
+  group: web-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Format, lint, typecheck, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      # `@music-sync/web...` = the web app plus the workspace packages it depends on (contract).
+      - name: Format
+        run: pnpm --filter '@music-sync/web...' --if-present run fmt:check
+
+      - name: Lint
+        run: pnpm --filter '@music-sync/web...' --if-present run lint
+
+      - name: Typecheck
+        run: pnpm --filter '@music-sync/web...' --if-present run typecheck
+
+      - name: Build
+        run: pnpm --filter @music-sync/web run build
+
+      # The TanStack Router plugin regenerates this during the build.
+      - name: Check the generated route tree is committed
+        run: git diff --exit-code -- apps/web/src/app/routeTree.gen.ts
+
+      - name: Upload build
+        if: inputs.upload-artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: apps/web/dist
+          if-no-files-found: error
+          retention-days: 7
