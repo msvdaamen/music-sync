@@ -1,0 +1,28 @@
+{
+  "name": "music-sync",
+  "version": "1.0.0",
+  "description": "",
+  "keywords": [],
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "lint": "oxlint apps packages",
+    "lint:fix": "oxlint --fix apps packages",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.29.0"
+}

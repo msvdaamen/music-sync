@@ -1,0 +1,19 @@
+{
+  "name": "@music-sync/contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@orpc/contract": "^1.17.3",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

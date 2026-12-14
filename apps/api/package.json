@@ -1,0 +1,34 @@
+{
+  "name": "@music-sync/api",
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "typecheck": "cf workers types && tsc",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
+  },
+  "dependencies": {
+    "@music-sync/contract": "workspace:*",
+    "@orpc/server": "^1.17.3",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "1.0.0-rc.6",
+    "pg": "^8.23.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
+    "@types/pg": "^8.23.1",
+    "cf": "^1.1.0",
+    "drizzle-kit": "1.0.0-rc.6",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0"
+  }
+}

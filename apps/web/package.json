@@ -1,0 +1,45 @@
+{
+  "name": "@music-sync/web",
+  "version": "0.0.0",
+  "description": "",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "serve": "vite preview",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check"
+  },
+  "dependencies": {
+    "@lucide/solid": "^1.91.0",
+    "@orpc/client": "1.17.3",
+    "@orpc/tanstack-query": "1.17.3",
+    "@solidjs/web": "^2.0.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/solid-query": "6.0.0-rc.6",
+    "@tanstack/solid-query-devtools": "6.0.0-rc.6",
+    "@tanstack/solid-router": "2.0.0-rc.12",
+    "@tanstack/solid-router-devtools": "2.0.0-rc.9",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/solid": "0.1.0-beta.25",
+    "better-auth": "1.7.30",
+    "solid-js": "^2.0.0",
+    "tailwindcss": "^4.3.5",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@music-sync/contract": "workspace:*",
+    "@solidjs/diagnostics": "^2.0.0",
+    "@solidjs/start-devtools": "^1.0.0-next.4",
+    "@solidjs/vite-plugin": "^3.0.0",
+    "@tanstack/router-plugin": "^1.170.1",
+    "eslint-plugin-solid": "~0.20.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

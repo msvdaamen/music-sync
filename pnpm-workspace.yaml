@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalog:
+  zod: ^4.6.7
+
+minimumReleaseAgeExclude:
+  - solid-js
+  - '@solidjs/*'
+
+allowBuilds:
+  esbuild: true
+  workerd: true
