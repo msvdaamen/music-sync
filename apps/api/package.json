@@ -14,7 +14,13 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@music-sync/apple-music": "workspace:*",
     "@music-sync/contract": "workspace:*",
+    "@music-sync/deezer": "workspace:*",
+    "@music-sync/provider": "workspace:*",
+    "@music-sync/spotify": "workspace:*",
+    "@music-sync/tidal": "workspace:*",
+    "@music-sync/youtube-music": "workspace:*",
     "@orpc/server": "^1.17.3",
     "better-auth": "^1.7.30",
     "drizzle-orm": "1.0.0-rc.6",
@@ -26,9 +32,9 @@
     "@types/pg": "^8.23.1",
     "cf": "^1.1.0",
     "drizzle-kit": "1.0.0-rc.6",
-    "oxfmt": "^0.82.0",
-    "oxlint": "^1.97.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.0"
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }
