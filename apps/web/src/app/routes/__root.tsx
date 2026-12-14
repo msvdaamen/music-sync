@@ -10,7 +10,11 @@ export interface RouterContext {
 const RootLayout = () => (
   <>
     <Outlet />
-    <TanStackRouterDevtools position="bottom-left" />
+    {/* Bottom-right, beside the Query devtools button: other corners cover the sidebar's account menu or the logo. */}
+    <TanStackRouterDevtools
+      position="bottom-right"
+      toggleButtonProps={{ style: { right: '64px', bottom: '16px' } }}
+    />
     <SolidQueryDevtools buttonPosition="bottom-right" />
   </>
 );
