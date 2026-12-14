@@ -1,6 +1,25 @@
-import type { Playlist, ProviderId, Track } from '@music-sync/contract';
+export const providerIds = ['spotify', 'apple-music', 'tidal', 'youtube-music', 'deezer'] as const;
+export type ProviderId = (typeof providerIds)[number];
 
-/** The user's token for one provider. App-level keys come from `env`, not from here. */
+/** A track in the shape every provider is mapped to. `id` is the provider's own id. */
+export interface Track {
+  id: string;
+  title: string;
+  artists: string[];
+  album: string | null;
+  /** The best key for matching a track across providers; not every provider returns it. */
+  isrc: string | null;
+  durationMs: number | null;
+}
+
+export interface Playlist {
+  id: string;
+  name: string;
+  description: string | null;
+  trackCount: number | null;
+}
+
+/** The user's token for one provider. App-level keys are passed by the app, not here. */
 export interface ProviderCredentials {
   accessToken: string;
 }

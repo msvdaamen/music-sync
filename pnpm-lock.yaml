@@ -203,6 +203,24 @@ importers:
       '@music-sync/contract':
         specifier: workspace:*
         version: link:../../packages/contract
+      '@music-sync/provider':
+        specifier: workspace:*
+        version: link:../../packages/provider
+      '@music-sync/provider-apple-music':
+        specifier: workspace:*
+        version: link:../../packages/provider-apple-music
+      '@music-sync/provider-deezer':
+        specifier: workspace:*
+        version: link:../../packages/provider-deezer
+      '@music-sync/provider-spotify':
+        specifier: workspace:*
+        version: link:../../packages/provider-spotify
+      '@music-sync/provider-tidal':
+        specifier: workspace:*
+        version: link:../../packages/provider-tidal
+      '@music-sync/provider-youtube-music':
+        specifier: workspace:*
+        version: link:../../packages/provider-youtube-music
       '@orpc/server':
         specifier: ^1.17.3
         version: 1.17.3(ws@8.23.1)
@@ -331,6 +349,62 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/provider:
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/provider-apple-music:
+    dependencies:
+      '@music-sync/provider':
+        specifier: workspace:*
+        version: link:../provider
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/provider-deezer:
+    dependencies:
+      '@music-sync/provider':
+        specifier: workspace:*
+        version: link:../provider
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/provider-spotify:
+    dependencies:
+      '@music-sync/provider':
+        specifier: workspace:*
+        version: link:../provider
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/provider-tidal:
+    dependencies:
+      '@music-sync/provider':
+        specifier: workspace:*
+        version: link:../provider
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  packages/provider-youtube-music:
+    dependencies:
+      '@music-sync/provider':
+        specifier: workspace:*
+        version: link:../provider
     devDependencies:
       typescript:
         specifier: ^7.0.2

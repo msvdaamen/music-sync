@@ -1,5 +1,4 @@
-import type { ProviderId } from '@music-sync/contract';
-import type { MusicProvider } from './types.ts';
+import type { MusicProvider, ProviderId } from './types.ts';
 
 /**
  * A provider whose every method rejects. A service starts from this and
