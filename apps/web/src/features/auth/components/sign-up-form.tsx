@@ -1,21 +1,15 @@
-import { useQueryClient } from '@tanstack/solid-query';
-import { createFileRoute, Link, useNavigate } from '@tanstack/solid-router';
+import { Link } from '@tanstack/solid-router';
 import { createSignal } from 'solid-js';
 import { z } from 'zod';
-import { AuthHeading } from '../../components/auth/auth-heading';
-import { PasswordRequirements, passwordRules } from '../../components/auth/password-requirements';
-import { FormError } from '../../components/ui/alert';
-import { Button } from '../../components/ui/button';
-import { Field, FieldHint } from '../../components/ui/field';
-import { Input } from '../../components/ui/input';
-import { PasswordInput } from '../../components/ui/password-input';
-import { authClient } from '../../lib/auth';
-import { authErrorMessage, isEmailTaken } from '../../lib/auth-errors';
-import { createZodForm } from '../../lib/form';
-
-export const Route = createFileRoute('/auth/sign-up')({
-  component: SignUp,
-});
+import { FormError } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Field, FieldHint } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
+import { createZodForm } from '@/lib/form';
+import { signUp } from '../api/sign-up';
+import { authErrorMessage, isEmailTaken } from '../utils/auth-errors';
+import { PasswordRequirements, passwordRules } from './password-requirements';
 
 const signUpSchema = z.object({
   name: z.string().trim().min(1, 'Enter your name.').max(100, 'Use at most 100 characters.'),
@@ -30,10 +24,7 @@ const signUpSchema = z.object({
   ),
 });
 
-function SignUp() {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const search = Route.useSearch();
+export function SignUpForm(props: { redirect?: string; onSuccess: () => Promise<void> | void }) {
   const [formError, setFormError] = createSignal<string | null>(null);
   const [takenEmail, setTakenEmail] = createSignal<string | null>(null);
 
@@ -42,14 +33,13 @@ function SignUp() {
     defaultValues: { name: '', email: '', password: '' },
     onSubmit: async (values) => {
       setFormError(null);
-      const { error } = await authClient.signUp.email(values);
+      const { error } = await signUp(values);
       if (error) {
         if (isEmailTaken(error)) setTakenEmail(values.email.toLowerCase());
         else setFormError(authErrorMessage(error));
         return;
       }
-      queryClient.clear();
-      await navigate({ href: search().redirect ?? '/' });
+      await props.onSuccess();
     },
   });
 
@@ -63,11 +53,7 @@ function SignUp() {
       : email.error();
 
   return (
-    <div class="flex flex-col gap-8">
-      <AuthHeading title="Create your account">
-        Bring every streaming service together in one library.
-      </AuthHeading>
-
+    <>
       <form
         novalidate
         class="flex flex-col gap-5"
@@ -121,12 +107,12 @@ function SignUp() {
         Already have an account?{' '}
         <Link
           to="/auth/sign-in"
-          search={{ redirect: search().redirect }}
+          search={{ redirect: props.redirect }}
           class="font-medium text-foreground underline underline-offset-4 hover:text-primary"
         >
           Sign in
         </Link>
       </p>
-    </div>
+    </>
   );
 }

@@ -106,6 +106,34 @@ Also:
 
 <!-- END solid-2.0-primer -->
 
+## Architecture (Bulletproof React, adapted to Solid)
+
+This app follows the project structure and standards of [Bulletproof React](https://github.com/alan2207/bulletproof-react).
+Its architecture carries over to Solid. Its React code does not: where they differ, the Solid rules above win.
+`pnpm lint` enforces the import rules (`lint/architecture-plugin.js`), so run it after moving files or changing imports.
+
+```
+src/
+  main.tsx      entry: renders <App /> from src/app
+  app/          application layer: routes/ (TanStack file routes), index.tsx, provider.tsx, router.tsx
+  features/     one folder per feature, e.g. features/auth/
+    <feature>/  api/ components/ hooks/ stores/ types/ utils/ (only the folders it needs)
+  components/   shared components; ui/ holds the design-system wrappers around ui-sdk
+  lib/          preconfigured libraries: orpc.ts, auth-client.ts, query-client.ts, form.ts
+  hooks/ stores/ types/ utils/ config/ assets/ testing/   shared, feature-agnostic code
+```
+
+- **One-way imports: shared → features → app.** Shared folders never import from `features/` or `app/`, and features never import from `app/`.
+- **No imports between features.** Compose features in a route, or move what they share into a shared folder.
+- **Thin routes.** A route file holds route config (`beforeLoad`, loaders, `validateSearch`, `errorComponent`), the page layout, the feature components it composes, and navigation. Forms, data fetching and business logic live in features. A feature component takes route concerns as props (`redirect`, `onSuccess`), so it never imports a route.
+- **API layer.** The clients are created once in `src/lib`. Each request a feature makes lives in that feature's `api/` folder, one file per request, exporting the request function or `queryOptions` plus a `useX` hook when components read it (see `features/auth/api/get-current-user.ts`). Components never call `client`, `orpc` or `authClient` directly.
+- **Imports and files.** Use the `@/` alias (`@/components/ui/button`) to import across folders. Use relative imports only inside a feature or a shared folder. Don't add barrel files (`index.ts` that re-export): import each module directly. File and folder names are kebab-case (`sign-in-form.tsx`), and components are PascalCase named exports.
+- **State.** Keep state as close as possible to where it's used: component state in signals and stores, form state in `createZodForm` (`src/lib/form.ts`), server data in TanStack Query, and URL state in search params (`validateSearch`). Use `src/stores` for global state only when none of these fit.
+- **Errors.** Give each independent region its own `<Errored>` boundary, not one for the whole app. Routes use `errorComponent`.
+- **Components.** Keep them small, with few props. Prefer composition (`children`) over configuration props. Reusable UI goes in `src/components/ui`.
+- **Security.** Don't render untrusted HTML (`innerHTML`). Pass redirect targets through `safeRedirect` (`src/utils/safe-redirect.ts`).
+- **Tests** (none set up yet). Use Vitest and `@solidjs/testing-library` for integration tests, MSW to mock the API, and Playwright for end-to-end tests.
+
 ## ui-sdk
 
 Before using ui-sdk (`@ui-sdk/solid`, `@ui-sdk/core`), follow the `ui-sdk` skill
@@ -117,6 +145,6 @@ by heading (it is large; don't read it whole), and read `rendering.md` next to i
 
 ## API
 
-- oRPC client: `src/lib/orpc.ts` (`client` for direct calls, `orpc` for TanStack Query options, e.g. `useQuery(() => orpc.hello.queryOptions({ input }))`). Import the contract from `@music-sync/contract` as a type only (`import type`), so its Zod schemas stay out of the bundle.
-- Auth: `src/lib/auth.ts` has the Better Auth vanilla client (`better-auth/client`; `better-auth/solid` targets Solid 1) and `sessionQueryOptions`. After signing in, call `queryClient.clear()` so nothing cached for another user survives.
+- oRPC client: `src/lib/orpc.ts` (`client` for direct calls, `orpc` for TanStack Query options, e.g. `orpc.hello.queryOptions({ input })` inside `features/hello/api/get-hello.ts`). Import the contract from `@music-sync/contract` as a type only (`import type`), so its Zod schemas stay out of the bundle.
+- Auth: `src/lib/auth-client.ts` has the Better Auth vanilla client (`better-auth/client`; `better-auth/solid` targets Solid 1). The `auth` feature wraps it: `features/auth/api/get-session.ts` (`sessionQueryOptions`, used by the route guards) and `sign-in.ts`, `sign-up.ts` and `sign-out.ts`, which call `queryClient.clear()` so nothing cached for another user survives. Use these instead of calling `authClient` directly.
 - In development Vite proxies `/api` and `/rpc` to the API on port 8787 (`vite.config.ts`), so requests are same-origin: no CORS, first-party cookies.

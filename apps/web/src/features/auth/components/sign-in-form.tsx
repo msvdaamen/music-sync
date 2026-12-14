@@ -1,21 +1,15 @@
-import { useQueryClient } from '@tanstack/solid-query';
-import { createFileRoute, Link, useNavigate } from '@tanstack/solid-router';
+import { Link } from '@tanstack/solid-router';
 import { createSignal } from 'solid-js';
 import { z } from 'zod';
-import { AuthHeading } from '../../components/auth/auth-heading';
-import { FormError } from '../../components/ui/alert';
-import { Button } from '../../components/ui/button';
-import { Checkbox } from '../../components/ui/checkbox';
-import { Field } from '../../components/ui/field';
-import { Input } from '../../components/ui/input';
-import { PasswordInput } from '../../components/ui/password-input';
-import { authClient } from '../../lib/auth';
-import { authErrorMessage } from '../../lib/auth-errors';
-import { createZodForm } from '../../lib/form';
-
-export const Route = createFileRoute('/auth/sign-in')({
-  component: SignIn,
-});
+import { FormError } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
+import { createZodForm } from '@/lib/form';
+import { signIn } from '../api/sign-in';
+import { authErrorMessage } from '../utils/auth-errors';
 
 const signInSchema = z.object({
   email: z
@@ -27,10 +21,7 @@ const signInSchema = z.object({
   rememberMe: z.boolean(),
 });
 
-function SignIn() {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const search = Route.useSearch();
+export function SignInForm(props: { redirect?: string; onSuccess: () => Promise<void> | void }) {
   const [formError, setFormError] = createSignal<string | null>(null);
 
   const form = createZodForm({
@@ -38,14 +29,12 @@ function SignIn() {
     defaultValues: { email: '', password: '', rememberMe: true },
     onSubmit: async (values) => {
       setFormError(null);
-      const { error } = await authClient.signIn.email(values);
+      const { error } = await signIn(values);
       if (error) {
         setFormError(authErrorMessage(error));
         return;
       }
-      // Drop everything cached for the previous (or no) user.
-      queryClient.clear();
-      await navigate({ href: search().redirect ?? '/' });
+      await props.onSuccess();
     },
   });
 
@@ -54,11 +43,7 @@ function SignIn() {
   const rememberMe = form.field('rememberMe');
 
   return (
-    <div class="flex flex-col gap-8">
-      <AuthHeading title="Welcome back">
-        Sign in to keep your playlists and library in sync.
-      </AuthHeading>
-
+    <>
       <form
         novalidate
         class="flex flex-col gap-5"
@@ -107,12 +92,12 @@ function SignIn() {
         New to Music Sync?{' '}
         <Link
           to="/auth/sign-up"
-          search={{ redirect: search().redirect }}
+          search={{ redirect: props.redirect }}
           class="font-medium text-foreground underline underline-offset-4 hover:text-primary"
         >
           Create an account
         </Link>
       </p>
-    </div>
+    </>
   );
 }

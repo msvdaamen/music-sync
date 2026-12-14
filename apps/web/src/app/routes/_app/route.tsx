@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect, useRouter } from '@tanstack/solid-router';
-import { Alert } from '../../components/ui/alert';
-import { Button } from '../../components/ui/button';
-import { sessionQueryOptions } from '../../lib/auth';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { sessionQueryOptions } from '@/features/auth/api/get-session';
 
 // Pathless layout: every route inside `_app/` needs a signed-in user.
 export const Route = createFileRoute('/_app')({

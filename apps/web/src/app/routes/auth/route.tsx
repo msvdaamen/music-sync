@@ -1,8 +1,8 @@
 import { createFileRoute, Link, Outlet, redirect } from '@tanstack/solid-router';
-import { BrandPanel } from '../../components/auth/brand-panel';
-import { Logo } from '../../components/logo';
-import { sessionQueryOptions } from '../../lib/auth';
-import { safeRedirect } from '../../lib/auth-errors';
+import { BrandPanel } from '@/features/auth/components/brand-panel';
+import { Logo } from '@/components/logo';
+import { sessionQueryOptions } from '@/features/auth/api/get-session';
+import { safeRedirect } from '@/utils/safe-redirect';
 
 export const Route = createFileRoute('/auth')({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({

@@ -1,5 +1,5 @@
 import { For } from 'solid-js';
-import { Logo } from '../logo';
+import { Logo } from '@/components/logo';
 
 const services = [
   { name: 'Spotify', x: 14, y: 18 },

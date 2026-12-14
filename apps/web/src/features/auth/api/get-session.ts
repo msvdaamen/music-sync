@@ -1,7 +1,5 @@
 import { queryOptions } from '@tanstack/solid-query';
-import { createAuthClient } from 'better-auth/client';
-
-export const authClient = createAuthClient({ baseURL: window.location.origin });
+import { authClient } from '@/lib/auth-client';
 
 export const sessionQueryOptions = queryOptions({
   queryKey: ['session'],
