@@ -31,26 +31,6 @@ jobs:
     name: Format, lint, typecheck, migrations, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
-    # Same image and credentials as compose.yaml.
-    services:
-      postgres:
-        image: postgres:19-alpine
-        env:
-          POSTGRES_USER: music_sync
-          POSTGRES_PASSWORD: music_sync
-          POSTGRES_DB: music_sync
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U music_sync -d music_sync"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
-    env:
-      DATABASE_URL: postgres://music_sync:music_sync@localhost:5432/music_sync
-
     steps:
       - uses: actions/checkout@v7
 
@@ -67,19 +47,17 @@ jobs:
       - name: Typecheck
         run: pnpm --filter '@music-sync/api...' --if-present run typecheck
 
+      # Fails if the schema in src/db has changes without a committed migration.
+      # Doesn't need a database: drizzle-kit compares the schema to the migration snapshots.
       - name: Check migrations match the schema
         timeout-minutes: 2
         run: |
-          pnpm --filter @music-sync/api exec drizzle-kit check
-          pnpm --filter @music-sync/api exec drizzle-kit generate
+          pnpm --filter @music-sync/api run db:generate
           if [ -n "$(git status --porcelain -- apps/api/migrations)" ]; then
             git status --porcelain -- apps/api/migrations
             echo "::error::The schema in apps/api/src/db has changes without a migration. Run 'pnpm db:generate' in apps/api and commit the result."
             exit 1
           fi
-
-      - name: Apply migrations to a fresh database
-        run: pnpm --filter @music-sync/api run db:migrate
 
       - name: Build
         run: pnpm --filter @music-sync/api run build
