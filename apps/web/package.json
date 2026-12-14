@@ -5,9 +5,10 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "cf dev",
+    "build": "cf build",
     "serve": "vite preview",
+    "deploy": "cf deploy",
     "typecheck": "tsc",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
@@ -32,11 +33,13 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@music-sync/contract": "workspace:*",
     "@solidjs/diagnostics": "^2.0.0",
     "@solidjs/start-devtools": "^1.0.0-next.4",
     "@solidjs/vite-plugin": "^3.0.0",
     "@tanstack/router-plugin": "^1.170.1",
+    "cf": "^1.1.0",
     "eslint-plugin-solid": "~0.20.0",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

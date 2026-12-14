@@ -12,6 +12,6 @@ pnpm dev
 - `pnpm db:generate` creates a migration after changing `src/db/` schema.
 - `pnpm typecheck` regenerates the `Env` type from `cloudflare.config.ts`.
 
-Endpoints: `/api/auth/*` (Better Auth), `/rpc/*` (oRPC). The dev server runs on port 8787; the web app (port 3000) proxies both paths to it, so open the app at http://localhost:3000.
+Endpoints: `/api/auth/*` (Better Auth), `/api/rpc/*` (oRPC). In production the Worker runs on the route `music-sync.daamen.dev/api/*`, under the web app's domain. The dev server runs on port 8787; the web app (port 3000) proxies `/api` to it, so open the app at http://localhost:3000.
 
-Before `pnpm deploy`: create a Hyperdrive config for your production Postgres, put its ID in `cloudflare.config.ts`, set the production `BETTER_AUTH_URL` there, and set the `BETTER_AUTH_SECRET` secret.
+Before `pnpm run deploy` (plain `pnpm deploy` is a built-in pnpm command): create a Hyperdrive config for your production Postgres, put its ID in `cloudflare.config.ts`, and set the `BETTER_AUTH_SECRET` secret. Deploy the web app too: its custom domain creates the DNS record this Worker's route needs.

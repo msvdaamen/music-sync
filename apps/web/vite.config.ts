@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { cloudflare } from '@cloudflare/vite-plugin';
 import { defineConfig } from 'vite';
 import solid from '@solidjs/vite-plugin';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
@@ -14,17 +15,19 @@ export default defineConfig({
     }),
     solid(),
     tailwindcss(),
+    // Serves the app the way the assets-only Worker does (SPA fallback) and builds it
+    // for `cf deploy` (configured in cloudflare.config.ts).
+    cloudflare(),
   ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
     port: 3000,
-    // Same-origin API in development: no CORS, and auth cookies stay first-party.
-    proxy: {
-      '/api': 'http://localhost:8787',
-      '/rpc': 'http://localhost:8787',
-    },
+    // Same-origin API in development, as in production, where the API Worker's route
+    // (music-sync.daamen.dev/api/*) runs in front of this one: no CORS, and auth
+    // cookies stay first-party.
+    proxy: { '/api': 'http://localhost:8787' },
   },
   optimizeDeps: { exclude: ['@ui-sdk/core'] },
   build: {

@@ -2,10 +2,11 @@
 #
 # On every push to main it runs the full Web and API pipelines and, if both
 # pass, publishes their builds as a GitHub pre-release (v0.0.<run number>).
-# It does not deploy anything yet: the API still needs a real Hyperdrive ID and
-# production BETTER_AUTH_URL (apps/api/cloudflare.config.ts) and Cloudflare
-# credentials, and the web app has no hosting target. Replace this with real
-# versioning and deploy jobs once those exist.
+# It does not deploy anything yet: the API still needs a real Hyperdrive ID
+# (apps/api/cloudflare.config.ts) and Cloudflare credentials. Both apps are
+# Workers (`cf deploy`) on music-sync.daamen.dev: the web app on the custom
+# domain, the API on the route /api/*. Replace this with real versioning and
+# deploy jobs once those exist.
 
 name: Release
 
@@ -49,7 +50,7 @@ jobs:
 
       - name: Package builds
         run: |
-          tar -czf web-dist.tar.gz -C artifacts/web-dist .
+          tar -czf web-worker.tar.gz -C artifacts/web-worker .
           tar -czf api-worker.tar.gz -C artifacts/api-worker .
 
       - name: Create release
@@ -58,7 +59,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: v0.0.${{ github.run_number }}
         run: |
-          gh release create "$TAG" web-dist.tar.gz api-worker.tar.gz \
+          gh release create "$TAG" web-worker.tar.gz api-worker.tar.gz \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
             --generate-notes \
