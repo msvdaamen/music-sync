@@ -6,27 +6,28 @@
 :root {
   color-scheme: light dark;
   --background: oklch(1 0 0);
-  --foreground: oklch(0.17 0.01 160);
-  --muted: oklch(0.965 0.005 160);
-  --muted-foreground: oklch(0.5 0.012 160);
-  --border: oklch(0.915 0.006 160);
-  --input: oklch(0.64 0.012 160);
+  --foreground: oklch(0.145 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.64 0 0);
   --primary: oklch(0.298 0.051 159.7);
   --primary-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.552 0.224 25.5);
   --ring: oklch(0.298 0.051 159.7);
 }
 
-/* Phthalo green (#123524) is too dark to see on the dark theme's background,
-   so dark mode uses a lighter shade of the same hue with dark text on it. */
+/* Both themes use plain neutral greys (no hue tint). Phthalo green (#123524) is
+   too dark to see on the dark background, so dark mode's primary is a lighter
+   shade of the same hue with dark text on it. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.155 0.006 160);
-    --foreground: oklch(0.975 0.004 160);
-    --muted: oklch(0.225 0.008 160);
-    --muted-foreground: oklch(0.72 0.01 160);
-    --border: oklch(0.29 0.01 160);
-    --input: oklch(0.52 0.012 160);
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --muted: oklch(0.205 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --border: oklch(0.275 0 0);
+    --input: oklch(0.5 0 0);
     --primary: oklch(0.65 0.12 159.7);
     --primary-foreground: oklch(0.145 0 0);
     --destructive: oklch(0.712 0.181 22.8);
