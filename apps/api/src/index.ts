@@ -36,7 +36,7 @@ export default {
       if (pathname.startsWith('/api/auth/')) return await auth.handler(request);
 
       const { matched, response } = await rpc.handle(request, {
-        prefix: '/rpc',
+        prefix: '/api/rpc',
         context: { headers: request.headers, db, auth },
       });
       if (matched) return response;

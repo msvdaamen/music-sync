@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [cloudflare()],
-  // apps/web proxies /api and /rpc here in development.
+  // apps/web proxies /api here in development.
   server: { port: 8787, strictPort: true },
   build: {
     minify: true,
