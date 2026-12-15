@@ -21,7 +21,8 @@
 #                                  daamen.dev zone
 #            CLOUDFLARE_ACCOUNT_ID
 #            DATABASE_URL          direct Postgres URL, for migrations
-# The Workers' own secrets (BETTER_AUTH_SECRET) are set in the Cloudflare
+# The Workers' own secrets (BETTER_AUTH_SECRET, CONNECTIONS_SECRET,
+# SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET) are set in the Cloudflare
 # dashboard; deploys keep them.
 # Add required reviewers to that environment to gate releases by hand.
 

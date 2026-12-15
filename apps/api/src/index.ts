@@ -2,8 +2,11 @@ import { env } from 'cloudflare:workers';
 import { onError } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
 import { ResponseHeadersPlugin } from '@orpc/server/plugins';
+import { providerIds } from '@music-sync/provider';
 import { createAuth } from './auth.ts';
+import { callbackPath, finishConnection } from './connections.ts';
 import { createDb } from './db/index.ts';
+import { getOAuthClient } from './providers.ts';
 import { rateLimit } from './rate-limit.ts';
 import { router } from './router.ts';
 
@@ -34,6 +37,21 @@ export default {
       });
 
       if (pathname.startsWith('/api/auth/')) return await auth.handler(request);
+
+      // A music service sending the user back after they approved (or declined)
+      // the connection. A plain redirect, so it can't be an oRPC procedure.
+      const provider = providerIds.find((id) => pathname === callbackPath(id));
+      const client = provider && getOAuthClient(provider);
+      if (provider && client && request.method === 'GET') {
+        const session = await auth.api.getSession({ headers: request.headers });
+        return await finishConnection({
+          request,
+          db,
+          client,
+          provider,
+          userId: session?.user.id ?? null,
+        });
+      }
 
       const { matched, response } = await rpc.handle(request, {
         prefix: '/api/rpc',

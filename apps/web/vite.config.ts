@@ -23,6 +23,9 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
+    // 127.0.0.1, not localhost: Spotify only accepts loopback IPs as http redirect
+    // URIs, and the OAuth cookies must be on the same host. Open http://127.0.0.1:3000.
+    host: '127.0.0.1',
     port: 3000,
     // Same-origin API in development, as in production, where the API Worker's route
     // (music-sync.daamen.dev/api/*) runs in front of this one: no CORS, and auth
