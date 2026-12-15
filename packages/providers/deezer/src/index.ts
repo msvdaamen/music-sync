@@ -1,6 +1,5 @@
-import { notImplemented } from '@music-sync/provider';
-import type { MusicProvider, ProviderCredentials } from '@music-sync/provider';
+import { NotImplementedProvider } from '@music-sync/provider';
 
-export function createDeezerProvider(_credentials: ProviderCredentials): MusicProvider {
-  return notImplemented('deezer');
+export class DeezerProvider extends NotImplementedProvider {
+  readonly id = 'deezer';
 }

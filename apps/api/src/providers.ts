@@ -5,33 +5,33 @@ import type {
   ProviderCredentials,
   ProviderId,
 } from '@music-sync/provider';
-import { createAppleMusicProvider } from '@music-sync/apple-music';
-import { createDeezerProvider } from '@music-sync/deezer';
-import { createSpotifyOAuth, createSpotifyProvider } from '@music-sync/spotify';
-import { createTidalProvider } from '@music-sync/tidal';
-import { createYouTubeMusicProvider } from '@music-sync/youtube-music';
+import { AppleMusicProvider } from '@music-sync/apple-music';
+import { DeezerProvider } from '@music-sync/deezer';
+import { SpotifyOAuth, SpotifyProvider } from '@music-sync/spotify';
+import { TidalProvider } from '@music-sync/tidal';
+import { YouTubeMusicProvider } from '@music-sync/youtube-music';
 import { getCredentials } from './connections.ts';
 import type { Db } from './db/index.ts';
 
-const factories: Record<ProviderId, (credentials: ProviderCredentials) => MusicProvider> = {
-  spotify: createSpotifyProvider,
-  'apple-music': createAppleMusicProvider,
-  tidal: createTidalProvider,
-  'youtube-music': createYouTubeMusicProvider,
-  deezer: createDeezerProvider,
+const providers: Record<ProviderId, new (credentials: ProviderCredentials) => MusicProvider> = {
+  spotify: SpotifyProvider,
+  'apple-music': AppleMusicProvider,
+  tidal: TidalProvider,
+  'youtube-music': YouTubeMusicProvider,
+  deezer: DeezerProvider,
 };
 
 /** The services a user can connect so far, with the app's credentials for each. */
 const oauthClients: Partial<Record<ProviderId, () => OAuthClient>> = {
   spotify: () =>
-    createSpotifyOAuth({
+    new SpotifyOAuth({
       clientId: env.SPOTIFY_CLIENT_ID,
       clientSecret: env.SPOTIFY_CLIENT_SECRET,
     }),
 };
 
 export function createProvider(id: ProviderId, credentials: ProviderCredentials): MusicProvider {
-  return factories[id](credentials);
+  return new providers[id](credentials);
 }
 
 /** `null` for services that can't be connected yet. */

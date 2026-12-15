@@ -1,4 +1,4 @@
-export { notImplemented } from './not-implemented.ts';
+export { NotImplementedProvider } from './not-implemented.ts';
 export { OAuthGrantError } from './oauth.ts';
 export type { OAuthClient, OAuthClientConfig, OAuthTokens, ProviderAccount } from './oauth.ts';
 export { providerIds } from './types.ts';
