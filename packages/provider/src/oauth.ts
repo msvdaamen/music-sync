@@ -40,7 +40,10 @@ export interface OAuthClient {
     code: string;
     codeVerifier: string;
   }): Promise<OAuthTokens>;
-  /** Gets a new access token. Throws `OAuthGrantError` when the refresh token is no longer valid. */
+  /**
+   * Gets a new access token. Throws `OAuthGrantError` when the refresh token is no
+   * longer valid. Must time out: the API holds a database lock while it waits.
+   */
   refresh(refreshToken: string): Promise<OAuthTokens>;
   getAccount(accessToken: string): Promise<ProviderAccount>;
 }

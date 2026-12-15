@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { OAuthGrantError } from '@music-sync/provider';
 import type { OAuthClient, ProviderCredentials, ProviderId } from '@music-sync/provider';
 import { and, eq } from 'drizzle-orm';
-import { codeChallenge, decrypt, encrypt, randomString } from './crypto.ts';
+import { codeChallenge, decrypt, DecryptionError, encrypt, randomString } from './crypto.ts';
 import type { Db } from './db/index.ts';
 import { providerConnection } from './db/schema.ts';
 
@@ -175,33 +175,52 @@ export async function getCredentials(
     where: { userId, provider },
   });
   if (!connection) throw new ConnectionError('not_connected', provider);
-
-  const expiresAt = connection.accessTokenExpiresAt?.getTime();
-  if (expiresAt === undefined || expiresAt - Date.now() > EXPIRY_MARGIN_MS) {
+  if (!isExpired(connection)) {
     return { accessToken: await decryptToken(connection.accessToken, userId, provider, 'access') };
   }
 
-  if (!connection.refreshToken) throw new ConnectionError('reconnect_required', provider);
-  const refreshToken = await decryptToken(connection.refreshToken, userId, provider, 'refresh');
-  // Not locked: two requests refreshing at once each write their tokens, and the
-  // last write wins.
-  const tokens = await client.refresh(refreshToken).catch((error: unknown) => {
-    if (error instanceof OAuthGrantError) throw new ConnectionError('reconnect_required', provider);
-    throw error;
+  // Lock the row while refreshing. A service can replace the refresh token each
+  // time, so two requests must not use the same one; and the user may be connecting
+  // another account right now, whose tokens this must not overwrite.
+  return db.transaction(async (tx) => {
+    const [locked] = await tx
+      .select()
+      .from(providerConnection)
+      .where(and(eq(providerConnection.userId, userId), eq(providerConnection.provider, provider)))
+      .for('update');
+    // Look again: the row may have changed while this waited for the lock.
+    if (!locked) throw new ConnectionError('not_connected', provider);
+    if (!isExpired(locked)) {
+      return { accessToken: await decryptToken(locked.accessToken, userId, provider, 'access') };
+    }
+
+    if (!locked.refreshToken) throw new ConnectionError('reconnect_required', provider);
+    const refreshToken = await decryptToken(locked.refreshToken, userId, provider, 'refresh');
+    const tokens = await client.refresh(refreshToken).catch((error: unknown) => {
+      if (error instanceof OAuthGrantError) {
+        throw new ConnectionError('reconnect_required', provider);
+      }
+      throw error;
+    });
+    await tx
+      .update(providerConnection)
+      .set({
+        accessToken: await encryptToken(tokens.accessToken, userId, provider, 'access'),
+        // Services may or may not replace the refresh token; keep the old one if not.
+        ...(tokens.refreshToken && {
+          refreshToken: await encryptToken(tokens.refreshToken, userId, provider, 'refresh'),
+        }),
+        accessTokenExpiresAt: tokens.expiresAt,
+        ...(tokens.scope && { scope: tokens.scope }),
+      })
+      .where(eq(providerConnection.id, locked.id));
+    return { accessToken: tokens.accessToken };
   });
-  await db
-    .update(providerConnection)
-    .set({
-      accessToken: await encryptToken(tokens.accessToken, userId, provider, 'access'),
-      // Services may or may not rotate the refresh token; keep the old one if not.
-      ...(tokens.refreshToken && {
-        refreshToken: await encryptToken(tokens.refreshToken, userId, provider, 'refresh'),
-      }),
-      accessTokenExpiresAt: tokens.expiresAt,
-      ...(tokens.scope && { scope: tokens.scope }),
-    })
-    .where(eq(providerConnection.id, connection.id));
-  return { accessToken: tokens.accessToken };
+}
+
+function isExpired(connection: { accessTokenExpiresAt: Date | null }) {
+  const expiresAt = connection.accessTokenExpiresAt?.getTime();
+  return expiresAt !== undefined && expiresAt - Date.now() <= EXPIRY_MARGIN_MS;
 }
 
 export function listConnections(db: Db, userId: string) {
@@ -225,8 +244,19 @@ function encryptToken(token: string, userId: string, provider: ProviderId, kind:
   return encrypt(env.CONNECTIONS_SECRET, 'provider-token', token, `${userId}:${provider}:${kind}`);
 }
 
-function decryptToken(token: string, userId: string, provider: ProviderId, kind: string) {
-  return decrypt(env.CONNECTIONS_SECRET, 'provider-token', token, `${userId}:${provider}:${kind}`);
+async function decryptToken(token: string, userId: string, provider: ProviderId, kind: string) {
+  try {
+    return await decrypt(
+      env.CONNECTIONS_SECRET,
+      'provider-token',
+      token,
+      `${userId}:${provider}:${kind}`,
+    );
+  } catch (error) {
+    // CONNECTIONS_SECRET was changed: the stored tokens are lost.
+    if (error instanceof DecryptionError) throw new ConnectionError('reconnect_required', provider);
+    throw error;
+  }
 }
 
 async function readState(request: Request): Promise<ConnectState | null> {
@@ -241,8 +271,9 @@ async function readState(request: Request): Promise<ConnectState | null> {
     return JSON.parse(
       await decrypt(env.CONNECTIONS_SECRET, 'connect-state', value, STATE_COOKIE),
     ) as ConnectState;
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof DecryptionError) return null;
+    throw error;
   }
 }
 

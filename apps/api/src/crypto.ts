@@ -10,10 +10,23 @@
 
 export type Purpose = 'provider-token' | 'connect-state';
 
+/** Shorter secrets are refused. `openssl rand -base64 32` gives 44 characters. */
+const MIN_SECRET_LENGTH = 32;
+
+/** The value can't be read: tampered with, or encrypted with another secret, purpose or context. */
+export class DecryptionError extends Error {
+  override name = 'DecryptionError';
+}
+
 const encoder = new TextEncoder();
 const keys = new Map<string, Promise<CryptoKey>>();
 
-function getKey(secret: string, purpose: Purpose): Promise<CryptoKey> {
+async function getKey(secret: string | undefined, purpose: Purpose): Promise<CryptoKey> {
+  // A secret that isn't set is `undefined` at runtime, whatever its type says, and
+  // would otherwise silently give a key that anyone can derive.
+  if (!secret || secret.length < MIN_SECRET_LENGTH) {
+    throw new Error(`CONNECTIONS_SECRET must be set to at least ${MIN_SECRET_LENGTH} characters`);
+  }
   const id = `${purpose}\0${secret}`;
   let key = keys.get(id);
   if (!key) {
@@ -56,20 +69,26 @@ export async function encrypt(
   return toBase64Url(out);
 }
 
-/** Throws when the value was tampered with, or encrypted with another secret, purpose or context. */
+/** Throws `DecryptionError` when the value can't be read. */
 export async function decrypt(
   secret: string,
   purpose: Purpose,
   value: string,
   context: string,
 ): Promise<string> {
-  const bytes = fromBase64Url(value);
-  const plaintext = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: encoder.encode(context) },
-    await getKey(secret, purpose),
-    bytes.subarray(12),
-  );
-  return new TextDecoder().decode(plaintext);
+  // Outside the try: a missing secret is a setup mistake, not an unreadable value.
+  const key = await getKey(secret, purpose);
+  try {
+    const bytes = fromBase64Url(value);
+    const plaintext = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: encoder.encode(context) },
+      key,
+      bytes.subarray(12),
+    );
+    return new TextDecoder().decode(plaintext);
+  } catch (cause) {
+    throw new DecryptionError("The value can't be decrypted", { cause });
+  }
 }
 
 /** A random URL-safe string with `bytes` bytes of entropy. */

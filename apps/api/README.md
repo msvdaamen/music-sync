@@ -11,7 +11,7 @@ pnpm dev
 
 ```txt
 BETTER_AUTH_SECRET=<random string>     # e.g. openssl rand -base64 32
-CONNECTIONS_SECRET=<random string>     # encrypts music service tokens
+CONNECTIONS_SECRET=<random string>     # encrypts music service tokens; 32+ characters
 SPOTIFY_CLIENT_ID=<from the Spotify developer dashboard>
 SPOTIFY_CLIENT_SECRET=<from the Spotify developer dashboard>
 ```
