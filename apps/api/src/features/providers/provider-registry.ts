@@ -37,7 +37,14 @@ export class ProviderRegistry {
 
   /** `null` for services that can't be connected yet. */
   findOAuthClient(id: ProviderId): OAuthClient | null {
-    return isConnectable(id) ? new oauthClients[id](this.configs[id]) : null;
+    if (!isConnectable(id)) return null;
+    const config = this.configs[id];
+    // A secret that isn't set is `undefined` at runtime, whatever its type says, and would
+    // send the user to an error page of the service.
+    if (!config.clientId || !config.clientSecret) {
+      throw new Error(`The client id and secret for ${id} must be set`);
+    }
+    return new oauthClients[id](config);
   }
 }
 

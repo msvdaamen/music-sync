@@ -9,8 +9,11 @@ export class DecryptionError extends Error {
 }
 
 const encoder = new TextEncoder();
-/** Derived once per isolate; a `Cipher` is made for every request. */
-const keys = new Map<string, Promise<CryptoKey>>();
+/**
+ * Derived once per isolate; a `Cipher` is made for every request. Holds finished keys,
+ * not promises: on Workers a request can't rely on async work another request started.
+ */
+const keys = new Map<string, CryptoKey>();
 
 async function getKey(secret: string | undefined, purpose: Purpose): Promise<CryptoKey> {
   // A secret that isn't set is `undefined` at runtime, whatever its type says, and
@@ -19,26 +22,25 @@ async function getKey(secret: string | undefined, purpose: Purpose): Promise<Cry
     throw new Error(`CONNECTIONS_SECRET must be set to at least ${MIN_SECRET_LENGTH} characters`);
   }
   const id = `${purpose}\0${secret}`;
-  let key = keys.get(id);
-  if (!key) {
-    key = crypto.subtle
-      .importKey('raw', encoder.encode(secret), 'HKDF', false, ['deriveKey'])
-      .then((base) =>
-        crypto.subtle.deriveKey(
-          {
-            name: 'HKDF',
-            hash: 'SHA-256',
-            salt: new Uint8Array(),
-            info: encoder.encode(`music-sync:${purpose}`),
-          },
-          base,
-          { name: 'AES-GCM', length: 256 },
-          false,
-          ['encrypt', 'decrypt'],
-        ),
-      );
-    keys.set(id, key);
-  }
+  const cached = keys.get(id);
+  if (cached) return cached;
+
+  const base = await crypto.subtle.importKey('raw', encoder.encode(secret), 'HKDF', false, [
+    'deriveKey',
+  ]);
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: new Uint8Array(),
+      info: encoder.encode(`music-sync:${purpose}`),
+    },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
+  keys.set(id, key);
   return key;
 }
 

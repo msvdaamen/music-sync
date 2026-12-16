@@ -50,19 +50,23 @@ export class ConnectionsRepository {
     return row ?? null;
   }
 
-  /** Connecting again replaces the tokens, and the account if it's a different one. */
+  /**
+   * Connecting again replaces the tokens, and the account if it's a different one. It
+   * counts as a new connection, so `createdAt` starts over.
+   */
   async upsert(
     userId: string,
     provider: ProviderId,
     values: ConnectionValues,
     executor: DbExecutor = this.db,
   ) {
+    const now = new Date();
     await executor
       .insert(providerConnection)
       .values({ userId, provider, ...values })
       .onConflictDoUpdate({
         target: [providerConnection.userId, providerConnection.provider],
-        set: { ...values, updatedAt: new Date() },
+        set: { ...values, createdAt: now, updatedAt: now },
       });
   }
 

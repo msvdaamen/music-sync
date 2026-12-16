@@ -1,4 +1,4 @@
-import { createSignal, Show } from 'solid-js';
+import { createSignal, onCleanup, Show } from 'solid-js';
 import { FormError } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { connectProvider } from '../api/connect-provider';
@@ -13,6 +13,13 @@ export function ConnectionButton(props: {
 }) {
   const [pending, setPending] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
+
+  // Connecting leaves the page while pending. Going back can restore it exactly as it was.
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) setPending(false);
+  };
+  window.addEventListener('pageshow', onPageShow);
+  onCleanup(() => window.removeEventListener('pageshow', onPageShow));
 
   const connect = async () => {
     setError(null);

@@ -49,6 +49,9 @@ export class SpotifyOAuth implements OAuthClient {
       state: input.state,
       code_challenge_method: 'S256',
       code_challenge: input.codeChallenge,
+      // Always ask. Otherwise Spotify skips this for an app that was approved before, and
+      // someone who disconnected to switch accounts gets the same account again.
+      show_dialog: 'true',
     }).toString();
     return url.toString();
   }

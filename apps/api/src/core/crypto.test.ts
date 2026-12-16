@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Cipher, codeChallenge, DecryptionError, randomString } from './crypto.ts';
 
 const cipher = new Cipher('s'.repeat(32));
@@ -22,6 +22,14 @@ describe('Cipher', () => {
       () => cipher.decrypt('provider-token', 'not a value', 'user:spotify'),
     ];
     for (const attempt of attempts) await expect(attempt()).rejects.toThrow(DecryptionError);
+  });
+
+  it('works again after deriving a key failed once', async () => {
+    const other = new Cipher('o'.repeat(32));
+    vi.spyOn(crypto.subtle, 'deriveKey').mockRejectedValueOnce(new Error('interrupted'));
+
+    await expect(other.encrypt('provider-token', 'token', '')).rejects.toThrow('interrupted');
+    await expect(other.encrypt('provider-token', 'token', '')).resolves.toBeTypeOf('string');
   });
 
   it('refuses to work with a missing or short secret', async () => {

@@ -27,36 +27,42 @@ export class ConnectCallbackHandler {
   async handle(request: Request): Promise<Response | null> {
     const { pathname, searchParams } = new URL(request.url);
     const provider = providerIds.find((id) => pathname === callbackPath(id));
-    if (request.method !== 'GET' || !provider || !this.connectFlowService.canConnect(provider)) {
-      return null;
-    }
+    if (request.method !== 'GET' || !provider) return null;
 
-    const { user } = await this.authService.authenticate(request.headers);
-    const outcome = await this.connectFlowService.finish({
-      provider,
-      userId: user?.id ?? null,
-      sealedState: this.connectCookie.read(request.headers),
-      query: {
-        state: searchParams.get('state'),
-        code: searchParams.get('code'),
-        error: searchParams.get('error'),
-      },
-    });
-    return this.backToApp(provider, outcome);
+    try {
+      if (!this.connectFlowService.canConnect(provider)) return null;
+
+      const { user, setCookies } = await this.authService.authenticate(request.headers);
+      const outcome = await this.connectFlowService.finish({
+        provider,
+        userId: user?.id ?? null,
+        sealedState: this.connectCookie.read(request.headers),
+        query: {
+          state: searchParams.get('state'),
+          code: searchParams.get('code'),
+          error: searchParams.get('error'),
+        },
+      });
+      return this.backToApp(provider, outcome, setCookies);
+    } catch (error) {
+      // The user came here from another site: show them the app, not a bare error page.
+      console.error(`The ${provider} callback failed`, error);
+      return this.backToApp(provider, 'failed');
+    }
   }
 
-  private backToApp(provider: ProviderId, outcome: ConnectOutcome) {
+  private backToApp(provider: ProviderId, outcome: ConnectOutcome, setCookies: string[] = []) {
     const search = new URLSearchParams(
       outcome === 'connected' ? { connected: provider } : { connectError: outcome, provider },
     );
-    return new Response(null, {
-      status: 302,
-      headers: {
-        location: `${RETURN_PATH}?${search}`,
-        // The state is single use.
-        'set-cookie': this.connectCookie.clear(),
-        'cache-control': 'no-store',
-      },
+    const headers = new Headers({
+      location: `${RETURN_PATH}?${search}`,
+      'cache-control': 'no-store',
     });
+    for (const cookie of setCookies) headers.append('set-cookie', cookie);
+    // The state is single use. If it didn't match, it belongs to a flow the user started
+    // later, such as in another tab, which can still finish.
+    if (outcome !== 'invalid_state') headers.append('set-cookie', this.connectCookie.clear());
+    return new Response(null, { status: 302, headers });
   }
 }
