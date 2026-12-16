@@ -3,7 +3,7 @@ import { client } from '@/lib/orpc';
 
 /**
  * Sends the browser to the service to approve access. It comes back to
- * `/profile` with the result in the search params (see `parseConnectResult`).
+ * `/providers` with the result in the search params (see `parseConnectResult`).
  */
 export async function connectProvider(provider: ProviderId) {
   const { url } = await client.connections.connect({ provider });

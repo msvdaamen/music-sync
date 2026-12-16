@@ -16,6 +16,8 @@ import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
 import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
 import { Route as AuthSignUpRouteImport } from './routes/auth/sign-up'
+import { Route as AppProvidersIndexRouteImport } from './routes/_app/providers/index'
+import { Route as AppProvidersProviderRouteImport } from './routes/_app/providers/$provider'
 
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
@@ -51,6 +53,16 @@ const AuthSignUpRoute = AuthSignUpRouteImport.update({
   path: '/sign-up',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const AppProvidersIndexRoute = AppProvidersIndexRouteImport.update({
+  id: '/providers/',
+  path: '/providers/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppProvidersProviderRoute = AppProvidersProviderRouteImport.update({
+  id: '/providers/$provider',
+  path: '/providers/$provider',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -59,6 +71,8 @@ export interface FileRoutesByFullPath {
   '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
   '/auth/': typeof AuthIndexRoute
+  '/providers/$provider': typeof AppProvidersProviderRoute
+  '/providers/': typeof AppProvidersIndexRoute
 }
 export interface FileRoutesByTo {
   '/profile': typeof AppProfileRoute
@@ -66,6 +80,8 @@ export interface FileRoutesByTo {
   '/auth/sign-up': typeof AuthSignUpRoute
   '/': typeof AppIndexRoute
   '/auth': typeof AuthIndexRoute
+  '/providers/$provider': typeof AppProvidersProviderRoute
+  '/providers': typeof AppProvidersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -76,13 +92,29 @@ export interface FileRoutesById {
   '/auth/sign-up': typeof AuthSignUpRoute
   '/_app/': typeof AppIndexRoute
   '/auth/': typeof AuthIndexRoute
+  '/_app/providers/$provider': typeof AppProvidersProviderRoute
+  '/_app/providers/': typeof AppProvidersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/profile' | '/auth/sign-in' | '/auth/sign-up' | '/auth/'
+    | '/'
+    | '/auth'
+    | '/profile'
+    | '/auth/sign-in'
+    | '/auth/sign-up'
+    | '/auth/'
+    | '/providers/$provider'
+    | '/providers/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/profile' | '/auth/sign-in' | '/auth/sign-up' | '/' | '/auth'
+  to:
+    | '/profile'
+    | '/auth/sign-in'
+    | '/auth/sign-up'
+    | '/'
+    | '/auth'
+    | '/providers/$provider'
+    | '/providers'
   id:
     | '__root__'
     | '/_app'
@@ -92,6 +124,8 @@ export interface FileRouteTypes {
     | '/auth/sign-up'
     | '/_app/'
     | '/auth/'
+    | '/_app/providers/$provider'
+    | '/_app/providers/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -150,17 +184,35 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof AuthSignUpRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/_app/providers/': {
+      id: '/_app/providers/'
+      path: '/providers'
+      fullPath: '/providers/'
+      preLoaderRoute: typeof AppProvidersIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/providers/$provider': {
+      id: '/_app/providers/$provider'
+      path: '/providers/$provider'
+      fullPath: '/providers/$provider'
+      preLoaderRoute: typeof AppProvidersProviderRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
   }
 }
 
 interface AppRouteRouteChildren {
   AppProfileRoute: typeof AppProfileRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppProvidersProviderRoute: typeof AppProvidersProviderRoute
+  AppProvidersIndexRoute: typeof AppProvidersIndexRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppProfileRoute: AppProfileRoute,
   AppIndexRoute: AppIndexRoute,
+  AppProvidersProviderRoute: AppProvidersProviderRoute,
+  AppProvidersIndexRoute: AppProvidersIndexRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(

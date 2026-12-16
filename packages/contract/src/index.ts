@@ -41,7 +41,7 @@ export const contract = {
 
     /**
      * Starts connecting a service: send the browser to `url`. The service sends
-     * it back to the web app's `/profile`, with `?connected=<provider>` or
+     * it back to the web app's `/providers`, with `?connected=<provider>` or
      * `?connectError=<code>&provider=<provider>`. `BAD_REQUEST` for a service
      * that can't be connected yet.
      */

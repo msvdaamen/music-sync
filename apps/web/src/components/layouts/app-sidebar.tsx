@@ -1,10 +1,13 @@
 import type { JSX } from '@solidjs/web';
 import { Link } from '@tanstack/solid-router';
 import House from '@lucide/solid/icons/house';
+import Plug from '@lucide/solid/icons/plug';
 import { Logo } from '@/components/logo';
+import { sidebarItemClass } from './sidebar-item';
 
-// A top bar on small screens, a full-height sidebar from `lg` up.
-export function AppSidebar(props: { account: JSX.Element }) {
+// A top bar on small screens, a full-height sidebar from `lg` up. `children` are
+// the sidebar's navigation items after Home.
+export function AppSidebar(props: { account: JSX.Element; children?: JSX.Element }) {
   return (
     <aside class="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-border bg-background px-4 lg:h-dvh lg:flex-col lg:items-stretch lg:gap-6 lg:border-r lg:border-b-0 lg:p-3">
       <Link
@@ -15,18 +18,26 @@ export function AppSidebar(props: { account: JSX.Element }) {
         Music Sync
       </Link>
 
-      <nav aria-label="Main" class="hidden flex-col gap-0.5 lg:flex">
-        <Link
-          to="/"
-          activeOptions={{ exact: true }}
-          class="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground no-underline outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 data-[status=active]:bg-muted data-[status=active]:text-foreground"
-        >
-          <House aria-hidden="true" class="size-4 shrink-0" />
-          Home
+      {/* The top bar has no room for submenus, so it links straight to the overview. */}
+      <nav aria-label="Main" class="ml-auto lg:hidden">
+        <Link to="/providers" class={sidebarItemClass}>
+          <Plug aria-hidden="true" class="size-4 shrink-0" />
+          Providers
         </Link>
       </nav>
 
-      <div class="ml-auto lg:mt-auto lg:ml-0">{props.account}</div>
+      <nav
+        aria-label="Main"
+        class="hidden min-h-0 flex-col gap-0.5 overflow-y-auto lg:-m-1 lg:flex lg:p-1"
+      >
+        <Link to="/" activeOptions={{ exact: true }} class={sidebarItemClass}>
+          <House aria-hidden="true" class="size-4 shrink-0" />
+          Home
+        </Link>
+        {props.children}
+      </nav>
+
+      <div class="lg:mt-auto">{props.account}</div>
     </aside>
   );
 }

@@ -40,7 +40,7 @@ export class ConnectionError extends Error {
 }
 
 /** Where the callback sends the user back to, in the web app. */
-const RETURN_PATH = '/profile';
+const RETURN_PATH = '/providers';
 const STATE_COOKIE = 'music_sync_connect';
 const STATE_COOKIE_PATH = '/api/connections';
 const STATE_MAX_AGE_SECONDS = 10 * 60;

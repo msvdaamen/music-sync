@@ -1,5 +1,5 @@
 import type { ProviderId } from '@music-sync/contract';
-import { findService } from './services';
+import { findProvider } from './providers';
 
 /**
  * The search params the API's OAuth callback sends the user back with:
@@ -13,9 +13,9 @@ export interface ConnectResult {
 
 /** For a route's `validateSearch`. Anything else in the URL is dropped. */
 export function parseConnectResult(search: Record<string, unknown>): ConnectResult {
-  const connected = findService(search.connected);
+  const connected = findProvider(search.connected);
   if (connected) return { connected: connected.id };
-  const provider = findService(search.provider);
+  const provider = findProvider(search.provider);
   if (provider && typeof search.connectError === 'string') {
     return { connectError: search.connectError, provider: provider.id };
   }

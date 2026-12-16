@@ -1,11 +1,11 @@
 import { Match, Switch } from 'solid-js';
 import { Alert } from '@/components/ui/alert';
 import { connectErrorMessage, type ConnectResult } from '../utils/connect-result';
-import { findService } from '../utils/services';
+import { findProvider } from '../utils/providers';
 
 /** The outcome of connecting a service, from the search params it came back with. */
 export function ConnectResultMessage(props: { result: ConnectResult }) {
-  const name = (id: unknown) => findService(id)?.name ?? 'the service';
+  const name = (id: unknown) => findProvider(id)?.name ?? 'the service';
 
   return (
     <div aria-live="polite">
