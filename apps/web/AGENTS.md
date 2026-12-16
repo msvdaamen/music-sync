@@ -145,7 +145,7 @@ by heading (it is large; don't read it whole), and read `rendering.md` next to i
 
 ## API
 
-- oRPC client: `src/lib/orpc.ts`, at `/api/rpc` (`client` for direct calls, `orpc` for TanStack Query options, e.g. `orpc.hello.queryOptions({ input })` inside `features/hello/api/get-hello.ts`). Import the contract from `@music-sync/contract` as a type only (`import type`), so its Zod schemas stay out of the bundle.
+- oRPC client: `src/lib/orpc.ts`, at `/api/rpc` (`client` for direct calls, `orpc` for TanStack Query options, e.g. `orpc.connections.list.queryOptions()` inside `features/connections/api/get-connections.ts`). Import the contract from `@music-sync/contract` as a type only (`import type`), so its Zod schemas stay out of the bundle.
 - Auth: `src/lib/auth-client.ts` has the Better Auth vanilla client (`better-auth/client`; `better-auth/solid` targets Solid 1). The `auth` feature wraps it: `features/auth/api/get-session.ts` (`sessionQueryOptions`, used by the route guards) and `sign-in.ts`, `sign-up.ts` and `sign-out.ts`, which call `queryClient.clear()` so nothing cached for another user survives. Use these instead of calling `authClient` directly.
 - `/api` is same-origin with the app: no CORS, first-party cookies. In production the API Worker's route (`music-sync.daamen.dev/api/*`) runs in front of this app's Worker; in development Vite proxies `/api` to the API on port 8787 (`vite.config.ts`). Everything the API serves must stay under `/api`.
 

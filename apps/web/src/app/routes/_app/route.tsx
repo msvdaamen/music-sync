@@ -5,6 +5,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { sessionQueryOptions } from '@/features/auth/api/get-session';
 import { UserMenu } from '@/features/auth/components/user-menu';
+import { ProvidersMenu } from '@/features/connections/components/providers-menu';
 
 // Pathless layout: every route inside `_app/` needs a signed-in user.
 export const Route = createFileRoute('/_app')({
@@ -42,7 +43,9 @@ function AppLayout() {
             </Loading>
           </Errored>
         }
-      />
+      >
+        <ProvidersMenu />
+      </AppSidebar>
       <Outlet />
     </div>
   );

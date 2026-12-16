@@ -2,7 +2,7 @@ Solid 2.0 + TanStack Router single-page app, deployed as an assets-only Cloudfla
 
 ```txt
 pnpm install
-pnpm dev          # http://localhost:3000
+pnpm dev          # http://127.0.0.1:3000
 ```
 
 Run the API's `pnpm dev` (`apps/api`) alongside it: Vite proxies `/api` to it on port 8787.

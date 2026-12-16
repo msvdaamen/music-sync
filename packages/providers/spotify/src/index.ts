@@ -1,6 +1,7 @@
-import { notImplemented } from '@music-sync/provider';
-import type { MusicProvider, ProviderCredentials } from '@music-sync/provider';
+import { NotImplementedProvider } from '@music-sync/provider';
 
-export function createSpotifyProvider(_credentials: ProviderCredentials): MusicProvider {
-  return notImplemented('spotify');
+export { SpotifyOAuth, spotifyScopes } from './oauth.ts';
+
+export class SpotifyProvider extends NotImplementedProvider {
+  readonly id = 'spotify';
 }

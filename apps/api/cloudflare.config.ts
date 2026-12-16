@@ -22,14 +22,23 @@ export default defineConfig(({ mode }) => ({
           connectionString: 'postgres://music_sync:music_sync@localhost:5432/music_sync',
         },
       }),
-      // The public origin the browser uses for /api/auth: the web app's. In
-      // development the web app's Vite server proxies /api to this Worker.
-      BETTER_AUTH_URL: bindings.text(
-        mode === 'development' ? 'http://localhost:3000' : 'https://music-sync.daamen.dev',
+      // The public origin the browser uses for /api: the web app's. In development
+      // the web app's Vite server proxies /api to this Worker. It is 127.0.0.1, not
+      // localhost, because Spotify rejects localhost redirect URIs.
+      WEB_URL: bindings.text(
+        mode === 'development' ? 'http://127.0.0.1:3000' : 'https://music-sync.daamen.dev',
       ),
       // Local value lives in .dev.vars
       BETTER_AUTH_SECRET: bindings.secret(),
-      // Rate limiters (src/rate-limit.ts). A namespace is any integer you pick,
+      // Encrypts music service tokens in the database and the OAuth state cookie
+      // (src/core/crypto.ts). Changing it makes every connected service need connecting
+      // again. Local value lives in .dev.vars.
+      CONNECTIONS_SECRET: bindings.secret(),
+      // The app at https://developer.spotify.com/dashboard, with the redirect URI
+      // <WEB_URL>/api/connections/spotify/callback. Local values live in .dev.vars.
+      SPOTIFY_CLIENT_ID: bindings.secret(),
+      SPOTIFY_CLIENT_SECRET: bindings.secret(),
+      // Rate limiters (src/core/rate-limit.ts). A namespace is any integer you pick,
       // unique within the Cloudflare account; nothing has to be created first.
       // General limit per client IP, for every request.
       RATE_LIMITER: bindings.rateLimit({
