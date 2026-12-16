@@ -15,7 +15,6 @@ src/
     auth/         Better Auth, its tables, and `me`
     connections/  connecting music services, and their tokens
     providers/    the registry of music service packages
-    hello/
 ```
 
 A request goes **router → service → repository**. The file name says which layer a file is in:
@@ -31,7 +30,7 @@ A request goes **router → service → repository**. The file name says which l
 - **Dependencies are constructor arguments.** Only `container.ts` calls `new` on a service or repository, and only `index.ts` reads `env`. The container lives for one request, because a Worker can't reuse a database connection across requests; its getters create things on first use.
 - **Features use each other's services,** never each other's repositories. A schema may import another feature's schema for a foreign key.
 - **Errors.** Services throw an `AppError` (`core/errors.ts`) for what the client should hear about; the error-mapping middleware turns it into the `ORPCError` with the same code. Add a code to `AppErrorCode` when you need one. Any other error is a bug, and answers 500 without details.
-- **A new feature:** contract first (`packages/contract`), then `features/<name>/` with the files it needs, getters in `container.ts`, and its router in `router.ts`. Small features don't need every file: `hello` is only a router.
+- **A new feature:** contract first (`packages/contract`), then `features/<name>/` with the files it needs, getters in `container.ts`, and its router in `router.ts`. Small features don't need every file.
 - **Tests.** `pnpm test` (Vitest, plain Node) runs `*.test.ts` next to the code. Test services with a fake repository (`connections.test-support.ts`). Locking isn't covered: the fake doesn't lock.
 
 ## How things work

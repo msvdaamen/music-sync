@@ -28,10 +28,6 @@ export const ConnectionSchema = z.object({
 export type Connection = z.infer<typeof ConnectionSchema>;
 
 export const contract = {
-  hello: oc
-    .input(z.object({ name: z.string().optional() }))
-    .output(z.object({ message: z.string() })),
-
   /** Requires a signed-in user (Better Auth session cookie). */
   me: oc.output(UserSchema),
 
