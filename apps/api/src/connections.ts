@@ -62,7 +62,7 @@ export function callbackPath(provider: ProviderId) {
 /** Must be registered as a redirect URI in the service's developer dashboard. */
 function redirectUri(provider: ProviderId) {
   // The app's public origin; the API is served under it.
-  return `${env.BETTER_AUTH_URL}${callbackPath(provider)}`;
+  return `${env.WEB_URL}${callbackPath(provider)}`;
 }
 
 /** Returns the URL to send the user to, and the `Set-Cookie` value to send with it. */
@@ -278,7 +278,7 @@ async function readState(request: Request): Promise<ConnectState | null> {
 }
 
 function stateCookie(value: string, maxAge: number) {
-  const secure = env.BETTER_AUTH_URL.startsWith('https:') ? '; Secure' : '';
+  const secure = env.WEB_URL.startsWith('https:') ? '; Secure' : '';
   // Lax: the cookie must come along on the service's top-level redirect back.
   return `${STATE_COOKIE}=${value}; Path=${STATE_COOKIE_PATH}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure}`;
 }

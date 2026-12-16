@@ -32,7 +32,7 @@ export default {
     try {
       const auth = createAuth(db, {
         secret: env.BETTER_AUTH_SECRET,
-        baseURL: env.BETTER_AUTH_URL,
+        baseURL: env.WEB_URL,
         waitUntil: (promise) => background.push(promise),
       });
 
