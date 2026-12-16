@@ -1,13 +1,3 @@
-/**
- * Encryption for values the API keeps but must not store or send in the clear:
- * provider tokens in the database, and the OAuth state cookie. AES-256-GCM with
- * a key derived (HKDF) from a secret, one key per purpose.
- *
- * Output is `base64url(iv || ciphertext)`. `context` is authenticated but not
- * stored: decrypting with a different context fails, which stops a value from
- * being copied to another row or used for another purpose.
- */
-
 export type Purpose = 'provider-token' | 'connect-state';
 
 /** Shorter secrets are refused. `openssl rand -base64 32` gives 44 characters. */
@@ -19,6 +9,7 @@ export class DecryptionError extends Error {
 }
 
 const encoder = new TextEncoder();
+/** Derived once per isolate; a `Cipher` is made for every request. */
 const keys = new Map<string, Promise<CryptoKey>>();
 
 async function getKey(secret: string | undefined, purpose: Purpose): Promise<CryptoKey> {
@@ -51,43 +42,46 @@ async function getKey(secret: string | undefined, purpose: Purpose): Promise<Cry
   return key;
 }
 
-export async function encrypt(
-  secret: string,
-  purpose: Purpose,
-  plaintext: string,
-  context: string,
-): Promise<string> {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ciphertext = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv, additionalData: encoder.encode(context) },
-    await getKey(secret, purpose),
-    encoder.encode(plaintext),
-  );
-  const out = new Uint8Array(iv.length + ciphertext.byteLength);
-  out.set(iv);
-  out.set(new Uint8Array(ciphertext), iv.length);
-  return toBase64Url(out);
-}
+/**
+ * Encryption for values the API keeps but must not store or send in the clear:
+ * provider tokens in the database, and the OAuth state cookie. AES-256-GCM with
+ * a key derived (HKDF) from a secret, one key per purpose.
+ *
+ * Output is `base64url(iv || ciphertext)`. `context` is authenticated but not
+ * stored: decrypting with a different context fails, which stops a value from
+ * being copied to another row or used for another purpose.
+ */
+export class Cipher {
+  constructor(private readonly secret: string) {}
 
-/** Throws `DecryptionError` when the value can't be read. */
-export async function decrypt(
-  secret: string,
-  purpose: Purpose,
-  value: string,
-  context: string,
-): Promise<string> {
-  // Outside the try: a missing secret is a setup mistake, not an unreadable value.
-  const key = await getKey(secret, purpose);
-  try {
-    const bytes = fromBase64Url(value);
-    const plaintext = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: encoder.encode(context) },
-      key,
-      bytes.subarray(12),
+  async encrypt(purpose: Purpose, plaintext: string, context: string): Promise<string> {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ciphertext = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv, additionalData: encoder.encode(context) },
+      await getKey(this.secret, purpose),
+      encoder.encode(plaintext),
     );
-    return new TextDecoder().decode(plaintext);
-  } catch (cause) {
-    throw new DecryptionError("The value can't be decrypted", { cause });
+    const out = new Uint8Array(iv.length + ciphertext.byteLength);
+    out.set(iv);
+    out.set(new Uint8Array(ciphertext), iv.length);
+    return toBase64Url(out);
+  }
+
+  /** Throws `DecryptionError` when the value can't be read. */
+  async decrypt(purpose: Purpose, value: string, context: string): Promise<string> {
+    // Outside the try: a missing secret is a setup mistake, not an unreadable value.
+    const key = await getKey(this.secret, purpose);
+    try {
+      const bytes = fromBase64Url(value);
+      const plaintext = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: encoder.encode(context) },
+        key,
+        bytes.subarray(12),
+      );
+      return new TextDecoder().decode(plaintext);
+    } catch (cause) {
+      throw new DecryptionError("The value can't be decrypted", { cause });
+    }
   }
 }
 

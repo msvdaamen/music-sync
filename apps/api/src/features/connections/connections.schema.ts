@@ -1,12 +1,12 @@
-import { defineRelationsPart, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import type { ProviderId } from '@music-sync/provider';
-import { user } from './auth-schema.ts';
+import { user } from '../auth/auth.schema.ts';
 
 /**
  * A user's account on a music service, connected with OAuth so the API can call
- * the service for them (src/connections.ts). Not a way to sign in: that is
- * Better Auth's `account` table. Tokens are encrypted (src/crypto.ts).
+ * the service for them (connect-flow.service.ts). Not a way to sign in: that is
+ * Better Auth's `account` table. Tokens are encrypted (token-cipher.ts).
  */
 export const providerConnection = pgTable(
   'provider_connection',
@@ -36,8 +36,4 @@ export const providerConnection = pgTable(
   (table) => [unique('provider_connection_user_provider_unique').on(table.userId, table.provider)],
 );
 
-export const connectionRelations = defineRelationsPart({ user, providerConnection }, (r) => ({
-  providerConnection: {
-    user: r.one.user({ from: r.providerConnection.userId, to: r.user.id }),
-  },
-}));
+export type ProviderConnectionRow = typeof providerConnection.$inferSelect;

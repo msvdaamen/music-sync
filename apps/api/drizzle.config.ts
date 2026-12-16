@@ -2,7 +2,7 @@ import { defineConfig } from 'drizzle-kit';
 
 export default defineConfig({
   dialect: 'postgresql',
-  schema: './src/db/schema.ts',
+  schema: './src/features/*/*.schema.ts',
   out: './migrations',
   dbCredentials: {
     // Defaults to the Postgres from compose.yaml in the repo root.

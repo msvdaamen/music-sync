@@ -2,18 +2,17 @@ import { env } from 'cloudflare:workers';
 import { onError } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
 import { ResponseHeadersPlugin } from '@orpc/server/plugins';
-import { providerIds } from '@music-sync/provider';
-import { createAuth } from './auth.ts';
-import { callbackPath, finishConnection } from './connections.ts';
-import { createDb } from './db/index.ts';
-import { getOAuthClient } from './providers.ts';
-import { rateLimit } from './rate-limit.ts';
+import { Container } from './container.ts';
+import { createDb } from './core/db/client.ts';
+import { RequestRateLimiter } from './core/rate-limit.ts';
+import { sensitiveAuthPaths } from './features/auth/auth.paths.ts';
+import { CONNECTIONS_PATH } from './features/connections/connections.paths.ts';
 import { router } from './router.ts';
 
 const rpc = new RPCHandler(router, {
   interceptors: [onError((error) => console.error(error))],
   // Lets procedures set response headers (`context.resHeaders`), such as the
-  // refreshed session cookies from `requireAuth`.
+  // refreshed session cookies from `authed`.
   plugins: [new ResponseHeadersPlugin()],
 });
 
@@ -21,47 +20,37 @@ const rpc = new RPCHandler(router, {
 // cloudflare.config.ts, which imports this module, so inferring here is circular.
 export default {
   async fetch(request: Request, _env: unknown, ctx: ExecutionContext): Promise<Response> {
-    const { pathname } = new URL(request.url);
-
-    const limited = await rateLimit(request, pathname);
+    // First, so a blocked request never opens a database connection.
+    const limited = await new RequestRateLimiter({
+      general: env.RATE_LIMITER,
+      strict: env.AUTH_RATE_LIMITER,
+      strictPaths: sensitiveAuthPaths,
+    }).check(request);
     if (limited) return limited;
 
-    const { db, close } = createDb(env.HYPERDRIVE.connectionString);
-    // Work Better Auth defers past the response; the pool stays open until it's done.
+    const db = createDb(env.HYPERDRIVE.connectionString);
+    // Work deferred past the response; the database stays open until it's done.
     const background: Promise<unknown>[] = [];
+    const container = new Container(env, db, (promise) => background.push(promise));
     try {
-      const auth = createAuth(db, {
-        secret: env.BETTER_AUTH_SECRET,
-        baseURL: env.WEB_URL,
-        waitUntil: (promise) => background.push(promise),
-      });
-
-      if (pathname.startsWith('/api/auth/')) return await auth.handler(request);
-
-      // A music service sending the user back after they approved (or declined)
-      // the connection. A plain redirect, so it can't be an oRPC procedure.
-      const provider = providerIds.find((id) => pathname === callbackPath(id));
-      const client = provider && getOAuthClient(provider);
-      if (provider && client && request.method === 'GET') {
-        const session = await auth.api.getSession({ headers: request.headers });
-        return await finishConnection({
-          request,
-          db,
-          client,
-          provider,
-          userId: session?.user.id ?? null,
-        });
-      }
-
-      const { matched, response } = await rpc.handle(request, {
-        prefix: '/api/rpc',
-        context: { headers: request.headers, db, auth },
-      });
-      if (matched) return response;
-
-      return new Response('Not Found', { status: 404 });
+      return await route(request, container);
     } finally {
-      ctx.waitUntil(Promise.allSettled(background).then(close));
+      ctx.waitUntil(Promise.allSettled(background).then(() => db.$client.end()));
     }
   },
 };
+
+async function route(request: Request, container: Container): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  if (pathname.startsWith('/api/auth/')) return container.authService.handle(request);
+  if (pathname.startsWith(`${CONNECTIONS_PATH}/`)) {
+    const response = await container.connectCallbackHandler.handle(request);
+    if (response) return response;
+  }
+
+  const { matched, response } = await rpc.handle(request, {
+    prefix: '/api/rpc',
+    context: { headers: request.headers, container },
+  });
+  return matched ? response : new Response('Not Found', { status: 404 });
+}

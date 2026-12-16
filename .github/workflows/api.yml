@@ -50,7 +50,10 @@ jobs:
       - name: Typecheck
         run: pnpm --filter '@music-sync/api...' --if-present run typecheck
 
-      # Fails if the schema in src/db has changes without a committed migration.
+      - name: Test
+        run: pnpm --filter @music-sync/api run test
+
+      # Fails if the schema (src/features/*/*.schema.ts) has changes without a committed migration.
       # Doesn't need a database: drizzle-kit compares the schema to the migration snapshots.
       - name: Check migrations match the schema
         timeout-minutes: 2
@@ -58,7 +61,7 @@ jobs:
           pnpm --filter @music-sync/api run db:generate
           if [ -n "$(git status --porcelain -- apps/api/migrations)" ]; then
             git status --porcelain -- apps/api/migrations
-            echo "::error::The schema in apps/api/src/db has changes without a migration. Run 'pnpm db:generate' in apps/api and commit the result."
+            echo "::error::The schema in apps/api has changes without a migration. Run 'pnpm db:generate' in apps/api and commit the result."
             exit 1
           fi
 
